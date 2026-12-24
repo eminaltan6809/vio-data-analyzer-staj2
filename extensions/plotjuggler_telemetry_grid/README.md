@@ -1,11 +1,11 @@
-# PlotJuggler 4 C++ Toolbox Extension: VIO Telemetry Grid & Grid Logger
+# PlotJuggler 4 C++ Toolbox Eklentisi: VIO Telemetri Izgarası ve Grid Logger
 
-This folder contains the cross-platform (Ubuntu Linux `.so` & Windows `.dll`) Qt6 / CMake source package for docking the **Multi-Packet Field Grid** and **Packet Grid Logger** directly inside PlotJuggler 4 as a native `Toolbox` plugin (`manifest.json` ABI v5).
+Bu klasör, **Multi-Packet Field Grid** ve **Packet Grid Logger** özelliklerini doğrudan PlotJuggler 4 içine yerel bir `Toolbox` eklentisi (`manifest.json` ABI v5) olarak yerleştiren çapraz platform (Ubuntu Linux `.so` ve Windows `.dll`) Qt6 / CMake kaynak paketini içerir.
 
-> **Build Status Note:** Not compiled on this Windows machine because MSVC 2022, CMake, and Qt 6 C++ SDK are not installed. On **Ubuntu Linux**, you can compile it once the PlotJuggler 4 Plugin SDK headers are present:
+> **Derleme Durumu Notu:** MSVC 2022, CMake ve Qt 6 C++ SDK kurulu olmadığı için bu Windows makinede derlenmemiştir. **Ubuntu Linux** üzerinde, PlotJuggler 4 Plugin SDK başlık dosyaları mevcut olduğunda şu komutlarla derlenebilir:
 > ```bash
 > sudo apt install build-essential cmake qt6-base-dev
 > cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPLOTJUGGLER_SDK_DIR=/path/to/plotjuggler-sdk
 > cmake --build build --parallel
 > ```
-> Then copy `toolbox_telemetry_grid_plugin.so` + `manifest.json` into `~/.local/share/PlotJuggler/plugins/toolbox-telemetry-grid/` and validate with `pj-plugin-check`.
+> Ardından `toolbox_telemetry_grid_plugin.so` ve `manifest.json` dosyalarını `~/.local/share/PlotJuggler/plugins/toolbox-telemetry-grid/` dizinine kopyalayıp `pj-plugin-check` ile doğrulayabilirsiniz.

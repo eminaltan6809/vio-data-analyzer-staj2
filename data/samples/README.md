@@ -1,22 +1,22 @@
-# Synthetic Sample Datasets (`data/samples/`)
+# Sentetik Örnek Veri Setleri (`data/samples/`)
 
-> **IMPORTANT DISCLAIMER:** All CSV datasets in this `data/samples/` directory are **100% synthetic (mathematically simulated)** sensor datasets created for software development, debugging, PlotJuggler visualization testing, and automated unit testing. They are **not** real-world physical IMU recordings.
+> **ÖNEMLİ UYARI:** Bu `data/samples/` dizinindeki tüm CSV veri setleri yazılım geliştirme, hata ayıklama, PlotJuggler görselleştirme testleri ve otomatik birim testleri için oluşturulmuş **%100 sentetik (matematiksel olarak simüle edilmiş)** sensör verileridir. Gerçek dünya fiziksel IMU kayıtları **değildir**.
 
 ---
 
-## 1. Files
+## 1. Dosyalar
 
-### `synthetic_imu.csv` (Standard VIO CSV Format)
-- **Duration:** `10.0` seconds (`2001` samples)
-- **Nominal Sampling Frequency:** `200.0 Hz` ($\Delta t = 5.0\text{ ms}$, with simulated $\sigma = 20\ \mu\text{s}$ Gaussian clock jitter)
-- **Random Seed:** `42` (`numpy.random.default_rng(42)`)
-- **Columns:**
-  - `timestamp`: Elapsed time in seconds (`s`)
-  - `ax`, `ay`, `az`: Synthetic 3-axis accelerometer measurements in $\text{m/s}^2$ (includes $g = 9.80665\text{ m/s}^2$ on `az`, multi-frequency sinusoidal motion, constant bias, and Gaussian white noise $\sigma_a = 0.08\text{ m/s}^2$)
-  - `gx`, `gy`, `gz`: Synthetic 3-axis gyroscope measurements in $\text{rad/s}$ (includes sinusoidal angular motion, constant bias, and Gaussian white noise $\sigma_g = 0.015\text{ rad/s}$)
+### `synthetic_imu.csv` (Standart VIO CSV Formatı)
+- **Süre:** `10.0` saniye (`2001` örnek)
+- **Nominal Örnekleme Frekansı:** `200.0 Hz` ($\Delta t = 5.0\text{ ms}$, simüle edilmiş $\sigma = 20\ \mu\text{s}$ Gauss saat jitter'ı ile)
+- **Rastgelelik Tohumu (Seed):** `42` (`numpy.random.default_rng(42)`)
+- **Sütunlar:**
+  - `timestamp`: Saniye cinsinden geçen süre (`s`)
+  - `ax`, `ay`, `az`: $\text{m/s}^2$ cinsinden sentetik 3 eksenli ivmeölçer ölçümleri (`az` üzerinde $g = 9.80665\text{ m/s}^2$, çok frekanslı sinüzoidal hareket, sabit bias ve Gauss beyaz gürültüsü $\sigma_a = 0.08\text{ m/s}^2$ içerir)
+  - `gx`, `gy`, `gz`: $\text{rad/s}$ cinsinden sentetik 3 eksenli jiroskop ölçümleri (sinüzoidal açısal hareket, sabit bias ve Gauss beyaz gürültüsü $\sigma_g = 0.015\text{ rad/s}$ içerir)
 
-### `synthetic_euroc_imu.csv` (EuRoC MAV Dataset Format)
-- Contains the exact same synthetic trajectory formatted according to the ASL ETH Zurich **EuRoC MAV** (`mav0/imu0/data.csv`) specification:
-  - `#timestamp [ns]`: 64-bit integer nanoseconds (`1403636580000000000` base epoch + offset in ns)
-  - `w_RS_S_x [rad s^-1]`, `w_RS_S_y [rad s^-1]`, `w_RS_S_z [rad s^-1]`: 3-axis gyroscope ($\text{rad/s}$)
-  - `a_RS_S_x [m s^-2]`, `a_RS_S_y [m s^-2]`, `a_RS_S_z [m s^-2]`: 3-axis accelerometer ($\text{m/s}^2$)
+### `synthetic_euroc_imu.csv` (EuRoC MAV Veri Seti Formatı)
+- Aynı sentetik yörüngenin ASL ETH Zurich **EuRoC MAV** (`mav0/imu0/data.csv`) şartnamesine göre biçimlendirilmiş halidir:
+  - `#timestamp [ns]`: 64-bit tam sayı nanosaniye (`1403636580000000000` temel epoch + ns cinsinden fark)
+  - `w_RS_S_x [rad s^-1]`, `w_RS_S_y [rad s^-1]`, `w_RS_S_z [rad s^-1]`: 3 eksenli jiroskop ($\text{rad/s}$)
+  - `a_RS_S_x [m s^-2]`, `a_RS_S_y [m s^-2]`, `a_RS_S_z [m s^-2]`: 3 eksenli ivmeölçer ($\text{m/s}^2$)
