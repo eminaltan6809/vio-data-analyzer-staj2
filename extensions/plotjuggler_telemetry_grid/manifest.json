@@ -1,0 +1,19 @@
+{
+  "id": "toolbox-telemetry-grid",
+  "name": "VIO Telemetry Grid & Grid Logger",
+  "version": "1.0.0",
+  "description": "Extensible N-row Multi-Packet Field Grid and Single-Packet Multi-Field Grid Logger for PlotJuggler 4.",
+  "author": "VIO Data Analyzer",
+  "publisher": "VIO Data Analyzer",
+  "license": "MIT",
+  "category": "toolbox",
+  "tags": [
+    "imu",
+    "vio",
+    "grid",
+    "logger",
+    "telemetry",
+    "toolbox"
+  ],
+  "min_plotjuggler_version": "4.0.0"
+}

@@ -1,0 +1,85 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<root>
+ <tabbed_widget name="Main Window" parent="main_window">
+  <Tab tab_name="Accelerometer (Raw vs Filtered)" containers="1">
+   <Container>
+    <DockSplitter orientation="-" sizes="0.333333;0.333333;0.333334" count="3">
+     <DockArea name="Accelerometer X [m/s^2]">
+      <plot style="Lines" flip_x="false" flip_y="false" mode="TimeSeries">
+       <range bottom="-1.500000" top="1.500000" left="0.000000" right="10.000000"/>
+       <limitY/>
+       <curve name="ax" color="#aaaaaa"/>
+       <curve name="ma_ax" color="#d62728"/>
+       <curve name="bw_ax" color="#1f77b4"/>
+      </plot>
+     </DockArea>
+     <DockArea name="Accelerometer Y [m/s^2]">
+      <plot style="Lines" flip_x="false" flip_y="false" mode="TimeSeries">
+       <range bottom="-1.500000" top="1.500000" left="0.000000" right="10.000000"/>
+       <limitY/>
+       <curve name="ay" color="#aaaaaa"/>
+       <curve name="ma_ay" color="#d62728"/>
+       <curve name="bw_ay" color="#1f77b4"/>
+      </plot>
+     </DockArea>
+     <DockArea name="Accelerometer Z [m/s^2]">
+      <plot style="Lines" flip_x="false" flip_y="false" mode="TimeSeries">
+       <range bottom="9.000000" top="10.600000" left="0.000000" right="10.000000"/>
+       <limitY/>
+       <curve name="az" color="#aaaaaa"/>
+       <curve name="ma_az" color="#d62728"/>
+       <curve name="bw_az" color="#1f77b4"/>
+      </plot>
+     </DockArea>
+    </DockSplitter>
+   </Container>
+  </Tab>
+  <Tab tab_name="Gyroscope (Raw vs Filtered)" containers="1">
+   <Container>
+    <DockSplitter orientation="-" sizes="0.333333;0.333333;0.333334" count="3">
+     <DockArea name="Gyroscope X [rad/s]">
+      <plot style="Lines" flip_x="false" flip_y="false" mode="TimeSeries">
+       <range bottom="-0.500000" top="0.500000" left="0.000000" right="10.000000"/>
+       <limitY/>
+       <curve name="gx" color="#aaaaaa"/>
+       <curve name="ma_gx" color="#d62728"/>
+       <curve name="bw_gx" color="#1f77b4"/>
+      </plot>
+     </DockArea>
+     <DockArea name="Gyroscope Y [rad/s]">
+      <plot style="Lines" flip_x="false" flip_y="false" mode="TimeSeries">
+       <range bottom="-0.500000" top="0.500000" left="0.000000" right="10.000000"/>
+       <limitY/>
+       <curve name="gy" color="#aaaaaa"/>
+       <curve name="ma_gy" color="#d62728"/>
+       <curve name="bw_gy" color="#1f77b4"/>
+      </plot>
+     </DockArea>
+     <DockArea name="Gyroscope Z [rad/s]">
+      <plot style="Lines" flip_x="false" flip_y="false" mode="TimeSeries">
+       <range bottom="-0.600000" top="0.600000" left="0.000000" right="10.000000"/>
+       <limitY/>
+       <curve name="gz" color="#aaaaaa"/>
+       <curve name="ma_gz" color="#d62728"/>
+       <curve name="bw_gz" color="#1f77b4"/>
+      </plot>
+     </DockArea>
+    </DockSplitter>
+   </Container>
+  </Tab>
+  <currentTabIndex index="0"/>
+ </tabbed_widget>
+ <use_relative_time_offset enabled="1"/>
+ <customMathEquations>
+  <Snippet name="accel_norm_3d">
+   <global></global>
+   <function>return math.sqrt(v1*v1 + v2*v2 + v3*v3)</function>
+   <linked_source>ax</linked_source>
+   <additional_sources>
+    <v1>ax</v1>
+    <v2>ay</v2>
+    <v3>az</v3>
+   </additional_sources>
+  </Snippet>
+ </customMathEquations>
+</root>

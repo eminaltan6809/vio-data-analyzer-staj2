@@ -1,0 +1,40 @@
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Python cache and bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Pytest & Matplotlib cache
+.pytest_cache/
+.matplotlib_cache/
+.coverage
+htmlcov/
+
+# Packaging / build
+build/
+dist/
+*.egg-info/
+
+# Generated plots & HTML reports (keep directory via .gitkeep)
+plots/*.png
+plots/*.pdf
+plots/*.svg
+reports/*.html
+
+# Processed and large raw datasets (keep directory structure and small sample files)
+data/raw/*.csv
+data/raw/uploads/
+data/raw/*.bag
+data/raw/*.zip
+data/processed/*.csv
+
+# IDE and OS files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
