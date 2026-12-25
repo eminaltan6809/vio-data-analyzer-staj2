@@ -15,9 +15,18 @@ from src.trajectory_evaluation import (
 )
 
 
-def test_euroc_gt_loader_and_matching() -> None:
+def test_euroc_gt_loader_and_matching(tmp_path: Path) -> None:
+    # Always verify EuRoC GT parsing & matching on a deterministic sample in tmp_path
+    sample_gt = tmp_path / "gt.csv"
+    lines = ["#timestamp,p_RS_R_x,p_RS_R_y,p_RS_R_z,q_RS_w,q_RS_x,q_RS_y,q_RS_z,v_RS_R_x,v_RS_R_y,v_RS_R_z"]
+    for i in range(150):
+        ts_ns = 1_403_715_273_262_142_976 + i * 5_000_000
+        lines.append(f"{ts_ns},{0.01*i:.6f},{0.005*i:.6f},1.0,1.0,0.0,0.0,0.0,0.2,0.1,0.0")
+    sample_gt.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
     gt_path = Path("data/raw/euroc_V1_01_easy_gt.csv")
-    gt = load_euroc_groundtruth(gt_path)
+    target_path = gt_path if gt_path.exists() else sample_gt
+    gt = load_euroc_groundtruth(target_path)
     assert len(gt.timestamps_s) > 100
     assert gt.positions.shape[1] == 3
     assert gt.rotations.shape[1:] == (3, 3)
@@ -69,6 +78,12 @@ def test_sensor_health_cli_on_synthetic_and_euroc() -> None:
     assert rep_syn["rate_ok"] is True
     assert rep_syn["has_nan"] is False
 
-    rep_euroc = run_sensor_health_check("data/raw/euroc_V1_01_easy_imu0.csv", expected_hz=200.0)
-    assert rep_euroc["overall_healthy"] is True
-    assert rep_euroc["imu_samples"] > 10000
+    rep_syn_euroc = run_sensor_health_check("data/samples/synthetic_euroc_imu.csv", expected_hz=200.0)
+    assert rep_syn_euroc["overall_healthy"] is True
+    assert rep_syn_euroc["imu_samples"] > 1000
+
+    raw_euroc = Path("data/raw/euroc_V1_01_easy_imu0.csv")
+    if raw_euroc.exists():
+        rep_euroc = run_sensor_health_check(raw_euroc, expected_hz=200.0)
+        assert rep_euroc["overall_healthy"] is True
+        assert rep_euroc["imu_samples"] > 10000
