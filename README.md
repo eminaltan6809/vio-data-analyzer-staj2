@@ -146,16 +146,31 @@ python -m src.main --input data/samples/synthetic_imu.csv --stream-udp --udp-por
 
 ---
 
-## 7. Testler
+## 7. Staj 2 (Faz 2) Modülleri ve Kullanım
+
+- **Görsel Ön-Uç ve Kalibrasyon (`src/visual_frontend.py`, `src/camera_calibration.py`):** EuRoC `cam0` / CLAHE, grid-bucketed FAST/ORB, KLT optik akış, RANSAC aykırı değer reddi ve Kalibr YAML (`T_cam_imu`, `timeshift_cam_imu`) hizalama.
+- **Prototip MSCKF (`src/msckf.py`):** 15-durumlu IMU yayılımı, stokastik poz klonlama, kayan pencere marjinalizasyonu, Gauss-Newton 3B üçgenleme, QR sol sıfır uzayı izdüşümü ve $\chi^2$ kapılamalı Joseph-form güncelleme.
+- **Ground-Truth Değerlendirme & Sağlık CLI (`src/trajectory_evaluation.py`, `src/sensor_health_cli.py`):** $SE(3)$ Umeyama hizalama, ATE/RPE/yönelim RMSE, NEES/$\pm 3\sigma$ tutarlılık ve ön-test sensör sağlık kontrolü:
+  ```bash
+  python -m src.sensor_health_cli --imu data/samples/synthetic_imu.csv --expected-hz 200
+  ```
+- **Docker ile Çalıştırma (`Dockerfile`, `docker-compose.yml`):**
+  ```bash
+  docker compose up --build
+  ```
+
+---
+
+## 8. Testler
 
 ```bash
 python -m pytest -v
 ```
-- `tests/test_data_loader.py`, `tests/test_statistics.py`, `tests/test_filtering.py`, `tests/test_advanced_modules.py` ve `tests/test_phase9_features.py` dosyalarındaki **31 birim ve entegrasyon testi**; veri yükleme, uç durumlar, filtreleme, spektral/ADEV analizi, ESKF, pre-integration, telemetri ızgaraları, UDP akışı ve localhost web API uç noktalarını doğrular.
+- `tests/` altındaki otomatik `pytest` paketi; İME fazlarına ek olarak Faz 1 UDP stres testi, Faz 2 görsel ön-uç, Faz 3 prototip MSCKF, Faz 4 GT/NEES & sensör sağlık CLI ve Faz 5 Web VIO uç noktasını doğrular.
 
 ---
 
-## 8. Sınırlamalar
+## 9. Sınırlamalar
 
 1. **Sensör Analizi ve Tanılama Kapsamı (Tam Bir VIO Tahminleyicisi Değildir):** Bu araç IMU sinyallerini doğrular, karakterize eder, filtreler ve yönelim/ön-entegrasyon tanılamaları sunar; görsel öznitelik takibi veya tam 6-DoF MSCKF SLAM gerçekleştirmez.
 2. **VIO Sistemlerinde Dijital Filtreleme Ödünleşimleri:** Sıfır-fazlı Butterworth filtreleme (`sosfiltfilt`) nedensel değildir (yalnızca çevrimdışı analiz içindir); nedensel IIR/FIR filtreleme ise gerçek zamanlı kamera-IMU birleştirmede dikkate alınması gereken bir geçirme bandı grup gecikmesine yol açar.

@@ -22,6 +22,9 @@ target_link_libraries(toolbox_telemetry_grid_plugin PRIVATE
 
 if(PLOTJUGGLER_SDK_DIR)
     target_include_directories(toolbox_telemetry_grid_plugin PRIVATE "${PLOTJUGGLER_SDK_DIR}/include")
+    if(EXISTS "${PLOTJUGGLER_SDK_DIR}/include/PlotJuggler/toolbox_base.h")
+        target_compile_definitions(toolbox_telemetry_grid_plugin PRIVATE HAS_PLOTJUGGLER_SDK=1)
+    endif()
 endif()
 
 set_target_properties(toolbox_telemetry_grid_plugin PROPERTIES

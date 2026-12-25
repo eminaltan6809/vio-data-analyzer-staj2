@@ -135,21 +135,39 @@ class LiveUDPPacketReceiver:
         self._thread: threading.Thread | None = None
         self._sock: socket.socket | None = None
         self.received_count = 0
+        self.parse_errors = 0
+        self.dropped_packets = 0
+        self._last_seq: int | None = None
+        self._start_time: float | None = None
+        self._last_rx_time: float | None = None
 
     def process_datagram(self, raw_bytes: bytes) -> bool:
         """Parse one JSON datagram and dispatch it to grid & logger."""
         try:
             obj = json.loads(raw_bytes.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError):
+            with self._lock:
+                self.parse_errors += 1
             return False
         if not isinstance(obj, dict):
+            with self._lock:
+                self.parse_errors += 1
             return False
 
         pkt_name = str(obj.get("packet", "imu"))
         pkt_time = obj.get("timestamp")
+        seq = obj.get("seq")
         payload = obj.get("imu", obj) if "imu" in obj and pkt_name == "imu" else obj
 
+        now = time.perf_counter()
         with self._lock:
+            if self._start_time is None:
+                self._start_time = now
+            self._last_rx_time = now
+            if isinstance(seq, int):
+                if self._last_seq is not None and seq > self._last_seq + 1:
+                    self.dropped_packets += seq - self._last_seq - 1
+                self._last_seq = seq
             if self.watch_grid is not None:
                 self.watch_grid.ingest_packet(pkt_name, payload, packet_time=pkt_time)  # type: ignore[attr-defined]
             if self.grid_logger is not None:
@@ -157,11 +175,30 @@ class LiveUDPPacketReceiver:
             self.received_count += 1
         return True
 
-    def start(self) -> int:
-        """Bind UDP socket and start background listener thread; returns bound port."""
+    def get_stats(self) -> dict[str, float | int]:
+        """Return thread-safe reception, packet-loss, and throughput statistics."""
+        with self._lock:
+            elapsed = 0.0
+            if self._start_time is not None and self._last_rx_time is not None:
+                elapsed = max(0.0, self._last_rx_time - self._start_time)
+            rate_hz = (self.received_count / elapsed) if elapsed > 0.0 else 0.0
+            return {
+                "received_count": self.received_count,
+                "dropped_packets": self.dropped_packets,
+                "parse_errors": self.parse_errors,
+                "elapsed_s": elapsed,
+                "effective_rate_hz": rate_hz,
+            }
+
+    def start(self, rcvbuf_bytes: int = 1_048_576) -> int:
+        """Bind UDP socket with enlarged receive buffer and start listener thread."""
         import threading
 
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, int(rcvbuf_bytes))
+        except OSError:
+            pass
         self._sock.bind((self.host, self.port))
         self._sock.settimeout(0.2)
         self.port = int(self._sock.getsockname()[1])

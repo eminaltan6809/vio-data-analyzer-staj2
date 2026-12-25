@@ -2,10 +2,19 @@
 
 Bu klasör, **Multi-Packet Field Grid** ve **Packet Grid Logger** özelliklerini doğrudan PlotJuggler 4 içine yerel bir `Toolbox` eklentisi (`manifest.json` ABI v5) olarak yerleştiren çapraz platform (Ubuntu Linux `.so` ve Windows `.dll`) Qt6 / CMake kaynak paketini içerir.
 
-> **Derleme Durumu Notu:** MSVC 2022, CMake ve Qt 6 C++ SDK kurulu olmadığı için bu Windows makinede derlenmemiştir. **Ubuntu Linux** üzerinde, PlotJuggler 4 Plugin SDK başlık dosyaları mevcut olduğunda şu komutlarla derlenebilir:
-> ```bash
-> sudo apt install build-essential cmake qt6-base-dev
-> cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPLOTJUGGLER_SDK_DIR=/path/to/plotjuggler-sdk
-> cmake --build build --parallel
-> ```
-> Ardından `toolbox_telemetry_grid_plugin.so` ve `manifest.json` dosyalarını `~/.local/share/PlotJuggler/plugins/toolbox-telemetry-grid/` dizinine kopyalayıp `pj-plugin-check` ile doğrulayabilirsiniz.
+## Performans ve Tampon Optimizasyonu (Faz 1)
+- **Sınırlı Halka Tampon (Bounded Ring-Buffer):** `max_logger_rows_` (varsayılan `5000`) ile 200 Hz+ akışlarda bellek büyümesi sınırlandırılmıştır.
+- **20 Hz Arayüz Yenileme Tavanı:** `ui_refresh_interval_ms_` (`50 ms`) ile arayüz güncellemeleri birleştirilerek (`flushUiUpdates`) yüksek frekanslı UDP paketlerinde UI gecikmesi önlenir.
+- **CSV Dışa Aktarma:** `exportLoggerCsv` ile tamponlanan satırlar doğrudan CSV dosyasına aktarılır.
+
+## Ubuntu Linux Derleme (`.so`)
+```bash
+sudo apt install build-essential cmake qt6-base-dev
+./build_linux.sh /path/to/plotjuggler-sdk
+```
+
+## Windows Derleme (`.dll`)
+```powershell
+.\build_windows.ps1 -SdkDir "C:\PlotJuggler\sdk" -QtPrefix "C:\Qt\6.6.3\msvc2019_64"
+```
+Eklenti dosyaları otomatik olarak `%LOCALAPPDATA%\PlotJuggler\plugins\toolbox-telemetry-grid\` dizinine kopyalanır.

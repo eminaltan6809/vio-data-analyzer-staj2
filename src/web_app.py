@@ -617,6 +617,14 @@ HTML_PAGE = r"""<!DOCTYPE html>
       </div>
       <div class="plots" id="eskfPlots"></div>
       <div class="card" style="margin-top:16px;">
+        <div class="card-head">
+          <h2>Staj 2: MSCKF 3B Yörünge &amp; Görsel Öznitelik Takibi Özeti</h2>
+          <button class="primary" onclick="loadVioSummary()">VIO / MSCKF Demo Çalıştır</button>
+        </div>
+        <div class="kpi-strip" id="vioKpis" style="margin-bottom:10px;"></div>
+        <svg id="vioTrajSvg" viewBox="0 0 600 220" style="width:100%;height:220px;background:#0b1220;border-radius:8px;border:1px solid #1e293b;"></svg>
+      </div>
+      <div class="card" style="margin-top:16px;">
         <div class="card-head"><h2>20 Hz On-Manifold IMU Pre-integration (İlk 25 Aralık)</h2></div>
         <table id="preintTable"><thead></thead><tbody></tbody></table>
       </div>
@@ -872,6 +880,38 @@ async function loadComparison() {
   renderTable('compareTable', d.rows);
 }
 
+async function loadVioSummary() {
+  const res = await fetch('/api/vio/summary');
+  const d = await res.json();
+  const kpiEl = document.getElementById('vioKpis');
+  kpiEl.innerHTML =
+    `<div class="kpi"><div class="k">ATE RMSE</div><div class="v">${d.trajectory.ate_rmse_m.toFixed(4)} m</div></div>` +
+    `<div class="kpi"><div class="k">Ortalama NEES</div><div class="v">${d.trajectory.mean_nees.toFixed(2)}</div></div>` +
+    `<div class="kpi"><div class="k">KLT İz (≥3 Kare)</div><div class="v">${d.tracking.tracks_ge_3}</div></div>` +
+    `<div class="kpi"><div class="k">Maks İz Ömrü</div><div class="v">${d.tracking.max_lifetime}</div></div>` +
+    `<div class="kpi"><div class="k">Kovaryans PD</div><div class="v">${d.trajectory.is_positive_definite ? 'Evet' : 'Hayır'}</div></div>`;
+
+  const svg = document.getElementById('vioTrajSvg');
+  const pts = d.trajectory.points_xyz || [];
+  const gt = d.trajectory.gt_points_xyz || [];
+  if (pts.length < 2) { svg.innerHTML = ''; return; }
+  const all = pts.concat(gt);
+  const xs = all.map(p => p[0]);
+  const ys = all.map(p => p[1] + 0.35 * p[2]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs) || 1;
+  const minY = Math.min(...ys), maxY = Math.max(...ys) || 1;
+  const dx = Math.max(1e-3, maxX - minX), dy = Math.max(1e-3, maxY - minY);
+  const toSvg = (p) => {
+    const x = 30 + ((p[0] - minX) / dx) * 540;
+    const y = 190 - (((p[1] + 0.35 * p[2]) - minY) / dy) * 160;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  };
+  svg.innerHTML =
+    `<polyline fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5,4" points="${gt.map(toSvg).join(' ')}"/>` +
+    `<polyline fill="none" stroke="#38bdf8" stroke-width="2.5" points="${pts.map(toSvg).join(' ')}"/>` +
+    `<text x="16" y="20" fill="#94a3b8" font-size="11">--- Ground Truth   — MSCKF 3D Projeksiyon (X vs Y+0.35Z)</text>`;
+}
+
 init();
 </script>
 </body>
@@ -918,6 +958,94 @@ def create_request_handler(state: DashboardState) -> type[BaseHTTPRequestHandler
                 ds_paths = [d["path"] for d in state.available_datasets()]
                 df_comp = compare_datasets(ds_paths)
                 self._send_json({"rows": df_comp.to_dict(orient="records")})
+                return
+
+            if path == "/api/vio/summary":
+                import pandas as pd
+                from src.camera_calibration import euroc_v1_01_default_calibration
+                from src.msckf import ImuNominalState, run_msckf_pipeline
+                from src.trajectory_evaluation import evaluate_trajectory
+                from src.visual_frontend import VisualFeatureTracker, generate_synthetic_camera_sequence
+
+                calib = euroc_v1_01_default_calibration()
+                frames = generate_synthetic_camera_sequence(num_frames=10, shift_px_per_frame=(3.0, 0.5))
+                tracker = VisualFeatureTracker(detector_method="FAST", max_features=80, K=calib.K)
+                inliers_per_frame = [tracker.process_frame(f).num_inliers for f in frames]
+                track_stats = tracker.track_lifetime_stats()
+
+                # Compact MSCKF 3D trajectory demo
+                dt_imu = 0.005
+                n_imu = 200
+                imu_t = np.arange(n_imu, dtype=np.float64) * dt_imu
+                v_true = np.array([0.4, 0.1, 0.05], dtype=np.float64)
+                imu_df = pd.DataFrame(
+                    {
+                        "timestamp": imu_t,
+                        "ax": np.zeros(n_imu),
+                        "ay": np.zeros(n_imu),
+                        "az": np.full(n_imu, 9.80665),
+                        "gx": np.zeros(n_imu),
+                        "gy": np.zeros(n_imu),
+                        "gz": np.zeros(n_imu),
+                    }
+                )
+                rng = np.random.default_rng(11)
+                landmarks = rng.uniform(low=[-1.0, -1.0, 3.0], high=[2.0, 1.5, 6.0], size=(20, 3))
+                T_ic = np.linalg.inv(calib.T_cam_imu)
+                R_ic, p_ic = T_ic[:3, :3], T_ic[:3, 3]
+                cam_obs = []
+                for fid_cam in range(1, 19):
+                    t_c = fid_cam * 0.05
+                    p_wc = v_true * t_c + p_ic
+                    feat_map = {}
+                    for lid, lm in enumerate(landmarks):
+                        if fid_cam > 8 and lid % 2 == 0:
+                            continue
+                        p_c = R_ic.T @ (lm - p_wc)
+                        if p_c[2] > 0.5:
+                            feat_map[lid] = np.array([p_c[0] / p_c[2], p_c[1] / p_c[2]])
+                    cam_obs.append((fid_cam, t_c, feat_map))
+
+                msckf_res = run_msckf_pipeline(
+                    imu_df=imu_df,
+                    calibration=calib,
+                    camera_observations_by_frame=cam_obs,
+                    initial_state=ImuNominalState(
+                        timestamp_s=0.0,
+                        R_wi=np.eye(3),
+                        v_w=v_true.copy(),
+                        p_w=np.zeros(3),
+                        bg=np.zeros(3),
+                        ba=np.zeros(3),
+                    ),
+                    max_clones=8,
+                )
+                gt_pos = msckf_res.timestamps[:, None] * v_true[None, :]
+                gt_rot = np.repeat(np.eye(3)[None, :, :], len(msckf_res.timestamps), axis=0)
+                metrics, aligned_pos, _ = evaluate_trajectory(
+                    msckf_res.positions,
+                    msckf_res.rotations,
+                    gt_pos,
+                    gt_rot,
+                    cov_pos=msckf_res.covariances_pos,
+                    rpe_delta_steps=3,
+                    align_se3=False,
+                )
+                self._send_json(
+                    {
+                        "tracking": {
+                            **track_stats,
+                            "per_frame_inliers": inliers_per_frame,
+                        },
+                        "trajectory": {
+                            "points_xyz": aligned_pos.tolist(),
+                            "gt_points_xyz": gt_pos.tolist(),
+                            "ate_rmse_m": metrics.ate_rmse_m,
+                            "mean_nees": metrics.mean_nees,
+                            "is_positive_definite": msckf_res.is_positive_definite,
+                        },
+                    }
+                )
                 return
 
             if path == "/api/grid/state":

@@ -1,0 +1,12 @@
+services:
+  vio-analyzer:
+    build: .
+    container_name: vio-data-analyzer-staj2
+    ports:
+      - "8080:8080"
+      - "9870:9870/udp"
+    volumes:
+      - ./data:/app/data
+      - ./plots:/app/plots
+      - ./reports:/app/reports
+    command: ["python", "-m", "src.main", "--serve", "--port", "8080"]
